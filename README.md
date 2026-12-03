@@ -2,7 +2,11 @@
 
 Incremento ejecutable de autenticación, autorización y trazabilidad para **FoodSave**. El usuario confirmó que esta entrega corresponde a FoodSave, aunque el enunciado original mencionaba una plataforma inmobiliaria. La referencia visual es [el prototipo de Figma](https://www.figma.com/design/qVQHZLksgSjCqXir63rG9z/Untitled?node-id=4-25).
 
-## Incremento actual: Gestión de Negocios
+## Incremento actual: Gestión de funcionalidades y despliegue
+
+FoodSave incorpora configuración externa validada, contenedor Node.js 24, SQLite en volumen persistente, sondas de disponibilidad, logs JSON con ID de solicitud y una pantalla de estado exclusiva de administración. El procedimiento y los resultados del entorno están en [docs/deployment/ENTREGA.md](docs/deployment/ENTREGA.md). Verificación: **101 pruebas de API**, navegador, responsive en ocho tamaños/trece módulos y prueba real del contenedor.
+
+## Incremento anterior: Gestión de Negocios
 
 Implementa **Negocios e impacto ODS** y **Software y licencias**, cubriendo tanto la descripción/rúbrica como la demostración del mandato del 26 de noviembre de 2026. Incluye proyectos, indicadores con mediciones y evidencia, capacidad/vigencias, asignaciones a usuarios/equipos/áreas, renovación, historial y tres reportes CSV.
 
@@ -23,7 +27,7 @@ Abre **http://localhost:3000**. `npm run demo` crea cuatro cuentas y cinco alime
 
 Para crear un administrador sin los datos de ejemplo, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` (12–128 caracteres) en el entorno y ejecuta `npm run seed`. El registro público siempre crea lectores; nunca acepta el rol enviado por el navegador.
 
-SQLite se crea automáticamente en `app.sqlite`; los datos persisten al reiniciar. `DATABASE_PATH`, `PORT` y `APP_ORIGIN` permiten configurar otro archivo, puerto y origen. El origen debe coincidir exactamente con la URL usada en el navegador. El proceso escucha en `127.0.0.1`; para un entorno remoto se necesita un proxy HTTPS hacia ese puerto. Las cookies usan `Secure` cuando `APP_ORIGIN` empieza con `https://`.
+SQLite se crea automáticamente en `app.sqlite`; los datos persisten al reiniciar. `DATABASE_PATH`, `PORT` y `APP_ORIGIN` permiten configurar otro archivo, puerto y origen. El origen debe coincidir exactamente con la URL usada en el navegador. En desarrollo el proceso escucha en `127.0.0.1`; en producción usa `0.0.0.0` y requiere un origen HTTPS externo. El despliegue de referencia usa Railway y un volumen persistente, descritos en docs/deployment/DESPLIEGUE.md. Las cookies usan `Secure` cuando `APP_ORIGIN` empieza con `https://`.
 
 ## Perfiles iniciales
 
@@ -61,7 +65,7 @@ Los identificadores siguientes se asignaron a partir de la épica recibida; no s
 npm test
 ```
 
-Resultado actual: **90 pruebas HTTP aprobadas**. Consulta [la verificación de Gestión de Negocios](docs/business/VERIFICACION.md). Los resultados anteriores se conservan como historial en [la verificación operativa](docs/operations/VERIFICACION.md), [la verificación inicial](docs/VERIFICACION.md) y test-results.txt.
+Resultado actual: **101 pruebas HTTP aprobadas**. Consulta [la verificación del despliegue](docs/deployment/VERIFICACION.md). El incremento de [Gestión de Negocios](docs/business/VERIFICACION.md) conserva su evidencia histórica. Los resultados anteriores se conservan como historial en [la verificación operativa](docs/operations/VERIFICACION.md), [la verificación inicial](docs/VERIFICACION.md) y test-results.txt.
 
 Para reproducir las verificaciones de navegador, con la aplicación de demostración ejecutándose y cuentas recién creadas:
 

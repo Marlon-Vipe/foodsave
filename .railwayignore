@@ -1,0 +1,10 @@
+.git
+node_modules
+.env
+.env.*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.demo-credentials.json
+.cloud-credentials.json
+docs

@@ -14,6 +14,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: docker build -t foodsave:gestion-funcionalidades .
+      - run: npm run test:container
       - run: npx playwright install --with-deps chromium
       - name: Prepare local demo
         run: npm run demo > /tmp/foodsave-demo.log
@@ -29,6 +31,7 @@ jobs:
       - run: npm run test:responsive
       - run: npm run test:finance:browser
       - run: npm run test:business:browser
+      - run: npm run test:system:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -39,3 +42,4 @@ jobs:
             docs/logistics/evidence/
             docs/finance/evidence/
             docs/business/evidence/
+            docs/deployment/evidence/

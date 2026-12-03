@@ -1,3 +1,4 @@
+import { renderSystem } from "./system.js";
 import { renderBusinesses } from "./businesses.js";
 import { renderLicenses } from "./licenses.js";
 import { renderFinance, costFields, readCostFields, money } from "./finance.js";
@@ -10,6 +11,8 @@ let auth = null,
   operationDraft = null,
   register = false;
 const labels = {
+  "system.read": "Consultar estado y configuración del entorno",
+  "system.manage": "Ejecutar diagnóstico del sistema",
   "business.read": "Consultar negocios e impacto ODS",
   "business.manage": "Gestionar negocios, proyectos e indicadores",
   "business.report": "Exportar impacto ODS",
@@ -114,6 +117,7 @@ function renderAuth() {
 }
 const navItems = [
   ["home", "Mi espacio", null],
+  ["system", "Estado del sistema", "system.read"],
   ["businesses", "Negocios e impacto", "business.read"],
   ["licenses", "Software y licencias", "licenses.read"],
   ["users", "Usuarios", "users.read"],
@@ -186,6 +190,10 @@ async function renderPage() {
     current = page;
     await renderShell();
   };
+  if (current === "system") {
+    await renderSystem({ main, api, has, notify, escape, heading });
+    return;
+  }
   if (current === "businesses" || current === "licenses") {
     await (current === "businesses" ? renderBusinesses : renderLicenses)({ main, api, has, notify, heading });
     return;
@@ -266,7 +274,7 @@ async function renderPage() {
         "Roles y permisos",
         "Define las funcionalidades disponibles para cada perfil.",
       ) +
-      `<div class="role-grid">${roles.map((r) => `<form class="panel role-form" data-role="${r.id}"><h2>${r.id}</h2><p>${r.id === "administrador" ? "Control completo de la plataforma." : "Selecciona las funcionalidades autorizadas."}</p>${permissions.map((p) => `<label class="check"><input type="checkbox" name="permission" value="${p}" ${r.permissions.includes(p) ? "checked" : ""} ${r.id === "administrador" || ["users.manage", "roles.manage"].includes(p) ? "disabled" : ""}>${labels[p]}</label>`).join("")}${r.id !== "administrador" ? '<button type="submit">Guardar permisos</button>' : "<small>Permisos protegidos para garantizar la administración.</small>"}</form>`).join("")}</div>`;
+      `<div class="role-grid">${roles.map((r) => `<form class="panel role-form" data-role="${r.id}"><h2>${r.id}</h2><p>${r.id === "administrador" ? "Control completo de la plataforma." : "Selecciona las funcionalidades autorizadas."}</p>${permissions.map((p) => `<label class="check"><input type="checkbox" name="permission" value="${p}" ${r.permissions.includes(p) ? "checked" : ""} ${r.id === "administrador" || ["users.manage", "roles.manage", "system.read", "system.manage"].includes(p) ? "disabled" : ""}>${labels[p]}</label>`).join("")}${r.id !== "administrador" ? '<button type="submit">Guardar permisos</button>' : "<small>Permisos protegidos para garantizar la administración.</small>"}</form>`).join("")}</div>`;
     main.querySelectorAll("form").forEach(
       (form) =>
         (form.onsubmit = async (e) => {
@@ -435,6 +443,7 @@ async function renderHome(main) {
     }).length;
   }
   const modules = [
+    { page: "system", title: "Estado del sistema", group: "Entorno", tone: "blue", description: "Comprueba disponibilidad, conexión, configuración y eventos del entorno.", permission: "system.read" },
     { page: "businesses", title: "Negocios e impacto", group: "ODS 2030", tone: "sage", description: "Administra proyectos y mide su impacto económico, social y ambiental.", permission: "business.read" },
     { page: "licenses", title: "Software y licencias", group: "Recursos digitales", tone: "blue", description: "Controla cupos, asignaciones y fechas de renovación.", permission: "licenses.read" },
     { page: "finance", title: "Finanzas", group: "Economía", tone: "sand",

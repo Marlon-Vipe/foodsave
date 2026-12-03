@@ -1,3 +1,4 @@
+import { initializeSystem, systemPermissions } from "./system.mjs";
 import { initializeBusiness, businessPermissions, licensePermissions } from "./business-store.mjs";
 import { initializeFinance, financePermissions } from "./finance-store.mjs";
 import { initializeLogistics, logisticsPermissions } from "./logistics.mjs";
@@ -26,6 +27,7 @@ export const permissions = [
   ...operationPermissions,
   ...logisticsPermissions,
   ...financePermissions,
+  ...systemPermissions,
   ...businessPermissions,
   ...licensePermissions,
 ];
@@ -70,6 +72,7 @@ export function openStore(path) {
   initializeLogistics(db);
   initializeFinance(db);
   initializeBusiness(db);
+  initializeSystem(db);
   return db;
 }
 export function publicUser(user) {

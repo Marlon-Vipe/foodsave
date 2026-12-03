@@ -1,0 +1,14 @@
+{
+  "result": "passed",
+  "image": "foodsave:gestion-funcionalidades",
+  "nonRootPid1": true,
+  "healthReady": 200,
+  "httpsCookieSecure": true,
+  "externalConfiguration": true,
+  "publicRegistrationDisabled": true,
+  "databasePersistentAfterRestart": true,
+  "diagnosticPersisted": true,
+  "startupEvents": 2,
+  "secretsAbsentFromLogs": true,
+  "checkedAt": "2026-12-03T21:21:55.269Z"
+}

@@ -1,3 +1,9 @@
+import { handleSystem, readiness } from "./system.mjs";
+import { createTelemetry } from "./telemetry.mjs";
+import { loadConfig } from "./config.mjs";
+import { ensureAdministrator } from "./bootstrap.mjs";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import { handleBusinesses } from "./businesses.mjs";
 import { handleLicenses } from "./licenses.mjs";
 import { handleFinance } from "./finance.mjs";
@@ -25,9 +31,13 @@ export async function createApp({
   origin = "http://localhost:3000",
   secure = false,
   ai = generateStructured,
+  runtime = {},
+  logSink,
 } = {}) {
   const db = openStore(database),
     dummy = await hashPassword(randomBytes(32).toString("hex"));
+  const settings = { environment: "test", version: "1.1.0", build: "unknown", registrationEnabled: true, logLevel: "info", persistentVolume: false, ...runtime, origin, database };
+  const telemetry = createTelemetry(db, { level: settings.logLevel, sink: logSink ?? (() => {}) });
   const audit = (actor, action, target, ip) =>
     db
       .prepare("INSERT INTO audit(actor_id,action,target,ip) VALUES (?,?,?,?)")
@@ -47,9 +57,17 @@ export async function createApp({
     throw Object.assign(new Error(message), { status });
   };
   const server = createServer(async (req, res) => {
-    const ip = req.socket.remoteAddress,
-      url = new URL(req.url, origin),
-      path = url.pathname;
+    const started = performance.now();
+    req.requestId = randomBytes(16).toString("hex");
+    res.setHeader("X-Request-ID", req.requestId);
+    let url;
+    try { url = new URL(req.url, origin); }
+    catch {
+      telemetry.event("warn", "INVALID_REQUEST_TARGET", { requestId: req.requestId, route: "/unmatched", method: req.method, status: 400 });
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ error: "Ruta inválida", requestId: req.requestId })); return;
+    }
+    const ip = req.socket.remoteAddress, path = url.pathname;
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "same-origin");
     res.setHeader("X-Frame-Options", "DENY");
@@ -58,6 +76,7 @@ export async function createApp({
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
+    res.once("finish", () => telemetry.request({ status: res.statusCode, path, method: req.method, requestId: req.requestId, durationMs: Math.round((performance.now() - started) * 100) / 100 }));
     const json = (status, data) => {
       const payload = JSON.stringify(data);
       res.writeHead(status, {
@@ -67,11 +86,20 @@ export async function createApp({
       res.end(payload);
     };
     try {
+      if (["/health/live", "/health/ready"].includes(path)) {
+        if (!["GET", "HEAD"].includes(req.method)) { res.setHeader("Allow", "GET, HEAD"); fail(405, "Método no permitido"); }
+        const ready = path.endsWith("live") || readiness(db);
+        const status = ready ? 200 : 503;
+        if (req.method === "HEAD") { res.writeHead(status); res.end(); }
+        else json(status, { status: ready ? "ok" : "unavailable" });
+        return;
+      }
       if (!path.startsWith("/api/")) {
         if (req.method !== "GET") fail(405, "Método no permitido");
         const files = {
           "/": "index.html",
           "/app.js": "app.js",
+          "/system.js": "system.js",
           "/finance.js": "finance.js",
           "/businesses.js": "businesses.js",
           "/licenses.js": "licenses.js",
@@ -103,6 +131,7 @@ export async function createApp({
         res.end(content);
         return;
       }
+      if (path === "/api/register" && !settings.registrationEnabled) fail(403, "El registro público está deshabilitado en este entorno");
       let body = {};
       if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
         if (req.headers.origin !== origin) fail(403, "Origen no autorizado");
@@ -288,7 +317,7 @@ export async function createApp({
         fail,
       };
       if (await handleProductImports(context, ai) || await handleFinanceAI(context, ai) ||
-          handleBusinesses(context) || handleLicenses(context) || handleFinance(context) || handleOperations(context) || handleLogistics(context)) return;
+          handleSystem(context, settings, telemetry) || handleBusinesses(context) || handleLicenses(context) || handleFinance(context) || handleOperations(context) || handleLogistics(context)) return;
       if (path === "/api/me" && req.method === "GET") {
         json(200, {
           user: publicUser(user),
@@ -397,7 +426,7 @@ export async function createApp({
           fail(400, "Permisos inválidos");
         if (
           body.permissions.some((p) =>
-            ["users.manage", "roles.manage"].includes(p),
+            ["users.manage", "roles.manage", "system.read", "system.manage"].includes(p),
           )
         )
           fail(
@@ -515,23 +544,43 @@ export async function createApp({
       }
       fail(404, "Recurso no encontrado");
     } catch (error) {
-      if (!error.status) console.error(error);
+      if (!error.status) telemetry.event("error", "REQUEST_FAILED", { requestId: req.requestId, route: path, method: req.method, status: 500 });
       json(error.status ?? 500, {
         error: error.status ? error.message : "Error interno del servidor",
+        requestId: req.requestId,
       });
     }
   });
-  return { server, db };
+  return { server, db, telemetry };
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT ?? 3000),
-    origin = process.env.APP_ORIGIN ?? `http://localhost:${port}`;
-  const { server } = await createApp({
-    database: process.env.DATABASE_PATH ?? "app.sqlite",
-    origin,
-    secure: origin.startsWith("https://"),
+export async function startApplication(config = loadConfig()) {
+  await mkdir(dirname(config.database), { recursive: true });
+  const app = await createApp({ database: config.database, origin: config.origin, secure: config.origin.startsWith("https://"), runtime: config,
+    logSink: (row) => process.stdout.write(JSON.stringify(row) + "\n") });
+  try {
+    if (config.production) await ensureAdministrator(app.db);
+    await new Promise((resolve, reject) => { app.server.once("error", reject); app.server.listen(config.port, config.host, resolve); });
+    app.telemetry.event("info", "APPLICATION_STARTED");
+  } catch (error) { app.db.close(); throw error; }
+  let closing;
+  app.shutdown = () => closing ??= new Promise((resolve) => {
+    app.telemetry.event("info", "APPLICATION_STOPPING");
+    const timeout = setTimeout(() => app.server.closeAllConnections(), config.shutdownTimeout);
+    timeout.unref();
+    app.server.close(() => { clearTimeout(timeout); app.db.close(); resolve(); });
+    app.server.closeIdleConnections();
   });
-  server.listen(port, "127.0.0.1", () =>
-    console.log(`Aplicación disponible en ${origin}`),
-  );
+  return app;
 }
+export async function runServer() {
+  try {
+    const app = await startApplication();
+    for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => { app.shutdown().catch(() => { process.exitCode = 1; }); });
+  } catch (error) {
+    const message = error.message.startsWith("Configuración inválida:") || error.message.startsWith("Primer inicio:") ? error.message : "No se pudo iniciar la aplicación; revisa configuración y almacenamiento";
+    process.stderr.write(JSON.stringify({ level: "error", code: "STARTUP_FAILED", message }) + "\n");
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await runServer();

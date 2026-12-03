@@ -1,0 +1,11 @@
+.git
+node_modules
+.env*
+*.sqlite*
+.demo-credentials.json
+.cloud-credentials.json
+docs
+test
+scripts
+.railway
+.DS_Store

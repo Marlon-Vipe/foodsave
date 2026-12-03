@@ -2,7 +2,7 @@
   "name": "foodsave-access",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engines": {
     "node": ">=24"
   },
@@ -21,9 +21,14 @@
     "test:finance:browser": "node scripts/finance-browser-check.mjs",
     "test:finance:live": "node --env-file-if-exists=.env scripts/finance-live-ai.mjs",
     "test:business:browser": "node scripts/business-browser-check.mjs",
-    "demo:business:video": "node scripts/business-demo-video.mjs"
+    "demo:business:video": "node scripts/business-demo-video.mjs",
+    "test:system:browser": "node scripts/system-browser-check.mjs",
+    "infra:plan": "npm exec --yes --package=@railway/cli@5.77.1 -- railway config plan",
+    "infra:apply": "npm exec --yes --package=@railway/cli@5.77.1 -- railway config apply",
+    "test:container": "node scripts/container-check.mjs"
   },
   "devDependencies": {
-    "playwright": "1.62.1"
+    "playwright": "1.62.1",
+    "railway": "3.20.3"
   }
 }
