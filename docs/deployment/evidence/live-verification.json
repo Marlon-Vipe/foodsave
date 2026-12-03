@@ -1,0 +1,51 @@
+{
+  "result": "passed",
+  "checkedAt": "2026-12-03T21:28:25.778Z",
+  "url": "https://foodsave-web-production.up.railway.app",
+  "sourceRevision": "1b7871ee48838b702ad06db41068af9998fdf52f",
+  "version": "1.1.0",
+  "projectId": "3c7fd7f2-906f-4e6c-a2d6-65c8d30a7e30",
+  "serviceId": "7a383ae4-4bfc-4bf8-a6f4-4fe2bb320f4c",
+  "initialDeployment": {
+    "id": "ebedd6fe-9b72-411a-8618-188559daa340",
+    "verifiedStatusBeforeRedeploy": "SUCCESS"
+  },
+  "redeployment": {
+    "id": "1771ebdd-7b31-4923-9b18-c55f0c1201a6",
+    "verifiedStatus": "SUCCESS"
+  },
+  "healthLive": 200,
+  "healthReady": 200,
+  "configuration": {
+    "origin": "https://foodsave-web-production.up.railway.app",
+    "registrationEnabled": false,
+    "logLevel": "info",
+    "persistentVolume": true
+  },
+  "database": {
+    "engine": "SQLite",
+    "file": "app.sqlite",
+    "connected": true,
+    "migrations": [
+      "business-v1",
+      "deployment-v1",
+      "finance-v1",
+      "logistics-dashboard-v1",
+      "logistics-v1",
+      "operations-v1"
+    ]
+  },
+  "foodIdPreserved": 1,
+  "diagnosticRequestIdPreserved": "102c5675f1b16e56e6f3577ef829529a",
+  "startupIds": [
+    4,
+    1
+  ],
+  "persistedAfterRedeploy": true,
+  "realHttpsBrowser": "passed",
+  "realProviderLogsIncludeDiagnostic": true,
+  "containerVerification": "passed",
+  "apiTestsPassed": 101,
+  "screenshots": "live-01-acceso.png a live-06-health-ready.png",
+  "optionalOpenAIConfigured": false
+}

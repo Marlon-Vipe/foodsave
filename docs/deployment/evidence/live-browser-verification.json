@@ -1,0 +1,14 @@
+{
+  "result": "passed",
+  "checkedAt": "2026-12-03T21:28:30.913Z",
+  "url": "https://foodsave-web-production.up.railway.app",
+  "login": true,
+  "effectiveConfiguration": true,
+  "sqlConnection": true,
+  "diagnosticPersisted": true,
+  "savedFoodVisible": true,
+  "mobileWithoutOverflow": true,
+  "healthReady": 200,
+  "logout": true,
+  "javascriptErrors": []
+}

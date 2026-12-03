@@ -35,3 +35,11 @@ La URL o un build por sí solos no se consideran verificación. Se exige respues
 El workflow ejecuta API, construcción/prueba del contenedor y todos los recorridos de navegador. Publica las capturas y los resultados como artifact. El enlace y el resultado exacto de la ejecución de entrega se incluyen en GITHUB.txt dentro del ZIP, junto al commit integrado y la URL del entorno.
 
 El paquete se revisa para excluir .env, contraseñas, .cloud-credentials.json, bases SQLite reales y node_modules. Las credenciales del entorno de referencia se entregan únicamente al propietario mediante el archivo privado local, fuera del paquete.
+
+## Resultado del entorno real
+
+Comprobación aprobada en https://foodsave-web-production.up.railway.app. La revisión de aplicación es 1b7871ee48838b702ad06db41068af9998fdf52f, versión 1.1.0. Primer deployment ebedd6fe-9b72-411a-8618-188559daa340 y redeploy 1771ebdd-7b31-4923-9b18-c55f0c1201a6 verificados con SUCCESS. Se recuperaron el mismo alimento de demostración (ID 1, tres unidades) y el mismo ID de diagnóstico tras el nuevo arranque. Se conservan dos eventos APPLICATION_STARTED.
+
+El navegador HTTPS real pasó login, configuración, consulta SQL, recuperación del dato, vista móvil, logout y sonda ready sin errores JavaScript. Las seis capturas live-* y live-browser-verification.json documentan este recorrido. live-runtime-logs.json contiene eventos JSON saneados de ambos deployments, incluido DIAGNOSTIC_TEST.
+
+La configuración efectiva confirma volumen persistente, registro público deshabilitado y logs info. No se configuró la clave opcional de OpenAI en este nuevo entorno; la comprobación de esta épica no depende de ella. El archivo privado local .cloud-credentials.json contiene exclusivamente el acceso del propietario y está excluido del repositorio, imagen y paquete.

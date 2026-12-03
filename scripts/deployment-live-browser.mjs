@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+const credentials = JSON.parse(await readFile(process.env.FOODSAVE_CREDENTIALS_FILE ?? ".cloud-credentials.json", "utf8"));
+const origin = process.env.FOODSAVE_LIVE_ORIGIN ?? "https://foodsave-web-production.up.railway.app";
+assert(new URL(origin).protocol === "https:");
+const directory = "docs/deployment/evidence"; await mkdir(directory, { recursive: true });
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, locale: "es-DO", timezoneId: "America/Santo_Domingo" });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(origin); await page.getByRole("heading", { name: "Iniciar sesión", exact: true }).waitFor();
+  await page.screenshot({ path: directory + "/live-01-acceso.png" });
+  await page.getByLabel("Correo electrónico").fill(credentials.email); await page.getByLabel("Contraseña", { exact: true }).fill(credentials.password);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click(); await page.locator("#logout").waitFor();
+  await page.getByRole("button", { name: "Estado del sistema", exact: true }).click();
+  await page.getByRole("heading", { name: "Estado del sistema", exact: true }).waitFor();
+  await page.getByText("Verificada mediante consulta SQL", { exact: true }).waitFor();
+  assert((await page.locator("main").innerText()).includes(credentials.build));
+  await page.screenshot({ path: directory + "/live-02-configuracion-base.png", fullPage: true });
+  await page.getByRole("heading", { name: "Registro básico de eventos", exact: true }).scrollIntoViewIfNeeded();
+  await page.getByText("DIAGNOSTIC_TEST", { exact: true }).first().waitFor();
+  await page.screenshot({ path: directory + "/live-03-registro-eventos.png" });
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: directory + "/live-04-estado-movil.png" });
+  await page.locator("#menu-toggle").click(); await page.getByRole("button", { name: "Inventario", exact: true }).click();
+  await page.getByText("Lote DEMO del despliegue", { exact: true }).waitFor();
+  await page.getByText("Lote DEMO del despliegue", { exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: directory + "/live-05-dato-persistente.png" });
+  await page.locator("#logout").click(); await page.getByRole("heading", { name: "Iniciar sesión", exact: true }).waitFor();
+  const response = await page.goto(origin + "/health/ready"); assert.equal(response.status(), 200);
+  await page.screenshot({ path: directory + "/live-06-health-ready.png" });
+  assert.deepEqual(errors, []);
+  await writeFile(directory + "/live-browser-verification.json", JSON.stringify({ result: "passed", checkedAt: new Date().toISOString(), url: origin, login: true, effectiveConfiguration: true, sqlConnection: true, diagnosticPersisted: true, savedFoodVisible: true, mobileWithoutOverflow: true, healthReady: 200, logout: true, javascriptErrors: errors }, null, 2) + "\n");
+  console.log("Navegador HTTPS real aprobado: acceso, configuración, SQLite, eventos y dato persistente; capturas guardadas.");
+} finally { await browser.close(); }

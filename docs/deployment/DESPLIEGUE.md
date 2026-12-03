@@ -85,3 +85,17 @@ La evidencia de la entrega registra la comprobación efectivamente ejecutada, si
 Si falla configuración, el proceso termina con STARTUP_FAILED/CONTAINER_START_FAILED y una explicación sin valores privados. Corregir variables/volumen y desplegar de nuevo. Si ready devuelve 503, consultar logs, permisos, espacio del volumen y ubicación de DATABASE_PATH; no eliminar el volumen para resolverlo.
 
 Antes de una migración futura, respaldar SQLite con su API de backup o una copia consistente con el servicio detenido; no copiar solo el archivo principal mientras hay escrituras WAL. Para volver al código anterior, publicar la revisión anterior conservando el volumen y comprobar compatibilidad de esquema. No borrar tablas ni revertir datos automáticamente. El despliegue con volumen puede tener una interrupción breve; no se promete cero downtime.
+
+
+## Scripts de comprobación del entorno
+
+Los scripts scripts/deployment-live-check.mjs y scripts/deployment-live-browser.mjs leen un archivo privado local mediante FOODSAVE_CREDENTIALS_FILE (por defecto .cloud-credentials.json), con email, password y build de la revisión esperada. No imprimen esos valores. FOODSAVE_LIVE_ORIGIN permite indicar el dominio HTTPS de otra instalación.
+
+El modo before registra un lote y un evento de demostración con una cuenta autorizada; ejecutar únicamente en el entorno donde se autorice esa escritura. Tras el redeploy, el modo after recupera los mismos registros y exige un arranque nuevo. No forman parte de CI y no se ejecutan sin las credenciales privadas.
+
+```sh
+node scripts/deployment-live-check.mjs before
+# Realizar redeploy y esperar SUCCESS.
+node scripts/deployment-live-check.mjs after
+node scripts/deployment-live-browser.mjs
+```

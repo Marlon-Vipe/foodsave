@@ -20,7 +20,7 @@ La demostración solicitada se centra en el despliegue y la operación del siste
 | Solicitado | Implementación y evidencia |
 | --- | --- |
 | Repositorio Git | [Marlon-Vipe/foodsave](https://github.com/Marlon-Vipe/foodsave), código, contenedor, infraestructura y CI |
-| Versión ejecutable | Instrucciones locales abajo; [procedimiento Railway](DESPLIEGUE.md); URL y verificación del entorno en los archivos de evidencia |
+| Versión ejecutable | Instrucciones locales abajo; [procedimiento Railway](DESPLIEGUE.md); [Aplicación HTTPS](https://foodsave-web-production.up.railway.app) y verificación del entorno en los archivos de evidencia |
 | Historias terminadas | [HISTORIAS.md](HISTORIAS.md), GF-01 a GF-11 con criterios verificables |
 | Pruebas | [VERIFICACION.md](VERIFICACION.md), API, Chromium, responsive, contenedor y comprobación remota |
 | Evidencia | Capturas en [evidence/](evidence/), JSON de comprobaciones y [guía para demostración en vivo](DEMO.md) |

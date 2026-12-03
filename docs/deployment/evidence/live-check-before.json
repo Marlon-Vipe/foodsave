@@ -1,0 +1,45 @@
+{
+  "result": "passed",
+  "phase": "before",
+  "checkedAt": "2026-12-03T21:26:31.796Z",
+  "url": "https://foodsave-web-production.up.railway.app",
+  "sourceRevision": "1b7871ee48838b702ad06db41068af9998fdf52f",
+  "version": "1.1.0",
+  "environment": "production",
+  "healthLive": 200,
+  "healthReady": 200,
+  "unauthorizedSystemStatus": 401,
+  "authorizedSystemStatus": 200,
+  "secureHttpOnlySameSiteCookie": true,
+  "externalConfiguration": {
+    "origin": "https://foodsave-web-production.up.railway.app",
+    "registrationEnabled": false,
+    "logLevel": "info",
+    "persistentVolume": true
+  },
+  "database": {
+    "engine": "SQLite",
+    "file": "app.sqlite",
+    "connected": true,
+    "migrations": [
+      "business-v1",
+      "deployment-v1",
+      "finance-v1",
+      "logistics-dashboard-v1",
+      "logistics-v1",
+      "operations-v1"
+    ]
+  },
+  "food": {
+    "id": 1,
+    "name": "Lote DEMO del despliegue",
+    "quantity": 3
+  },
+  "diagnostic": {
+    "requestId": "102c5675f1b16e56e6f3577ef829529a"
+  },
+  "startupIds": [
+    1
+  ],
+  "persistedAfterRedeploy": false
+}
