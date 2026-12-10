@@ -25,7 +25,9 @@
     "test:system:browser": "node scripts/system-browser-check.mjs",
     "infra:plan": "npm exec --yes --package=@railway/cli@5.77.1 -- railway config plan",
     "infra:apply": "npm exec --yes --package=@railway/cli@5.77.1 -- railway config apply",
-    "test:container": "node scripts/container-check.mjs"
+    "test:container": "node scripts/container-check.mjs",
+    "test:reminders:browser": "node scripts/reminders-browser-check.mjs",
+    "start:local": "HOST=127.0.0.1 PORT=3002 APP_ORIGIN=http://localhost:3002 DATABASE_PATH=../foodsave-logistica/app.sqlite node --env-file-if-exists=../foodsave-logistica/.env server.mjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",

@@ -1,3 +1,4 @@
+import { renderReminders, startReminderPolling, stopReminderPolling } from "./reminders.js";
 import { renderSystem } from "./system.js";
 import { renderBusinesses } from "./businesses.js";
 import { renderLicenses } from "./licenses.js";
@@ -62,6 +63,7 @@ async function api(path, method = "GET", body) {
   if (!res.ok) {
     if (res.status === 401 && auth) {
       auth = null;
+      stopReminderPolling();
       renderAuth();
     }
     throw new Error(data.error);
@@ -124,6 +126,7 @@ const navItems = [
   ["roles", "Roles y permisos", "roles.manage"],
   ["audit", "Actividades", "audit.read"],
   ["inventory", "Inventario", "inventory.read"],
+  ["reminders", "Recordatorios", "inventory.read"],
   ["reports", "Reportes", "reports.read"],
   ["operations", "Operaciones", "operations.read"],
   ["logistics", "Logística", "logistics.read"],
@@ -139,7 +142,7 @@ async function renderShell() {
     )
     .join(
       "",
-    )}</nav><div class="account"><div><strong>${escape(auth.user.name)}</strong><small>${escape(auth.user.role)}</small></div><button id="logout">Cerrar sesión</button></div></aside><div class="workspace"><header class="topbar"><span>${current === "home" ? "Mi espacio" : "Mi espacio / " + (navItems.find((n) => n[0] === current)?.[1] ?? "Acceso")}</span><span class="secure">Sesión protegida</span></header><main aria-live="polite"><p>Cargando…</p></main></div></div>`;
+    )}</nav><div class="account"><div><strong>${escape(auth.user.name)}</strong><small>${escape(auth.user.role)}</small></div><button id="logout">Cerrar sesión</button></div></aside><div class="workspace"><header class="topbar"><span>${current === "home" ? "Mi espacio" : "Mi espacio / " + (navItems.find((n) => n[0] === current)?.[1] ?? "Acceso")}</span><div class="topbar-actions">${has("inventory.read") ? '<button class="reminder-bell secondary" id="open-reminders" aria-label="Abrir recordatorios">Avisos <span id="reminder-count">…</span></button>' : ""}<span class="secure">Sesión protegida</span></div></header><main aria-live="polite"><p>Cargando…</p></main></div></div>`;
   const sidebar = app.querySelector(".sidebar");
   const menuToggle = app.querySelector("#menu-toggle");
   const setMenuOpen = (open) => {
@@ -166,6 +169,7 @@ async function renderShell() {
     try {
       await api("logout", "POST", {});
       auth = null;
+      stopReminderPolling();
       register = false;
       renderAuth();
       notify("Sesión cerrada correctamente.");
@@ -173,6 +177,13 @@ async function renderShell() {
       notify(e.message);
     }
   };
+  const reminderButton = app.querySelector("#open-reminders");
+  if (reminderButton) {
+    const userId = auth.user.id;
+    const openPage = async (page) => { current = page; await renderShell(); };
+    reminderButton.onclick = () => openPage("reminders");
+    startReminderPolling({ api, userId, isCurrent: () => auth?.user.id === userId && has("inventory.read"), openPage });
+  } else stopReminderPolling();
   try {
     await renderPage();
   } catch (error) {
@@ -190,6 +201,10 @@ async function renderPage() {
     current = page;
     await renderShell();
   };
+  if (current === "reminders") {
+    await renderReminders({ main, api, notify, escape, heading, openPage });
+    return;
+  }
   if (current === "system") {
     await renderSystem({ main, api, has, notify, escape, heading });
     return;
@@ -443,6 +458,7 @@ async function renderHome(main) {
     }).length;
   }
   const modules = [
+    { page: "reminders", title: "Recordatorios", group: "Avisos", tone: "sand", description: "Vencimientos, stock bajo y tareas personales, con avisos y calendario.", permission: "inventory.read" },
     { page: "system", title: "Estado del sistema", group: "Entorno", tone: "blue", description: "Comprueba disponibilidad, conexión, configuración y eventos del entorno.", permission: "system.read" },
     { page: "businesses", title: "Negocios e impacto", group: "ODS 2030", tone: "sage", description: "Administra proyectos y mide su impacto económico, social y ambiental.", permission: "business.read" },
     { page: "licenses", title: "Software y licencias", group: "Recursos digitales", tone: "blue", description: "Controla cupos, asignaciones y fechas de renovación.", permission: "licenses.read" },

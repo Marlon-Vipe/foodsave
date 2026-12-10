@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createServer} from 'node:net';
+import {mkdir,readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {createApp} from '../server.mjs';
+import {hashPassword} from '../store.mjs';
+import {todayDO} from '../finance-store.mjs';
+const probe=createServer().listen(0,'127.0.0.1');await once(probe,'listening');const port=probe.address().port;await new Promise(r=>probe.close(r));
+const origin=`http://127.0.0.1:${port}`;
+const app=await createApp({database:':memory:',origin});
+const password='Recordatorios-browser-2026!';
+const id=Number(app.db.prepare('INSERT INTO users(name,email,password,role) VALUES (?,?,?,?)').run('Demo avisos','avisos@example.test',await hashPassword(password),'administrador').lastInsertRowid);
+app.db.prepare('INSERT INTO foods(name,category,quantity,expires,created_by) VALUES (?,?,?,?,?)').run('Leche de demostración','Lácteos',4,todayDO(),id);
+app.server.listen(port,'127.0.0.1');await once(app.server,'listening');
+const evidence=process.env.FOODSAVE_EVIDENCE_DIR??'docs/reminders/evidence';await mkdir(evidence,{recursive:true});
+let browser;try{
+ browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1440,height:960},locale:'es-DO'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{window._notices=[];class FakeNotification {static permission='default';static async requestPermission(){this.permission='granted';return 'granted';}constructor(title,options){window._notices.push({title,...options});}close(){}}window.Notification=FakeNotification;});
+ await page.goto(`http://127.0.0.1:${app.server.address().port}`);
+ await page.getByLabel('Correo electrónico').fill('avisos@example.test');await page.getByLabel('Contraseña',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+ await page.getByRole('button',{name:'Abrir recordatorios',exact:true}).click();
+ await page.getByRole('heading',{name:'Recordatorios',exact:true}).waitFor();
+ assert.equal(await page.locator('.reminder-item').count(),1);assert.equal(await page.evaluate(()=>window._notices.length),0);
+ await page.getByLabel('Correo para preparar mensajes').fill('demo@example.test');await page.getByLabel('WhatsApp con código de país').fill('+18095551234');
+ await page.getByRole('button',{name:'Permitir avisos en este dispositivo'}).click();
+ await page.getByRole('button',{name:'Guardar preferencias',exact:true}).click();await page.getByText('Preferencias guardadas.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Abrir recordatorios',exact:true}).click();await page.waitForFunction(()=>window._notices.length===1);
+ await page.getByLabel('¿Qué necesitas recordar?').fill('Comprar verduras para el comedor');
+ const future=new Date(Date.now()+3600000);future.setMinutes(future.getMinutes()-future.getTimezoneOffset());
+ await page.getByLabel('Fecha y hora',{exact:true}).fill(future.toISOString().slice(0,16));
+ await page.getByRole('button',{name:'Crear recordatorio',exact:true}).click();await page.getByRole('heading',{name:'Comprar verduras para el comedor',exact:true}).waitFor();
+ const milk=page.locator('.reminder-item').filter({has:page.getByRole('heading',{name:'Leche de demostración: vence hoy',exact:true})});
+ await milk.getByRole('button',{name:'Posponer 1 hora',exact:true}).click();await page.getByText('Pospuesto',{exact:true}).waitFor();
+ assert.equal(await page.locator('#reminder-count').innerText(),'0');
+ const link=await milk.getByRole('link',{name:'Preparar WhatsApp'}).getAttribute('href');assert(link.startsWith('https://wa.me/18095551234?text='));
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Exportar al calendario'}).click()]);
+ assert.match(await readFile(await download.path(),'utf8'),/BEGIN:VALARM/);
+ await page.screenshot({path:evidence+'/01-recordatorios-desktop.png',fullPage:true});
+ for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow '+width);const rect=await page.locator('#logout').boundingBox();assert(rect&&rect.y+rect.height<=900,'Logout no accesible '+width);if(width===390)await page.screenshot({path:evidence+'/02-recordatorios-movil.png',fullPage:true});}
+ await page.locator('.reminder-item').filter({has:page.getByRole('heading',{name:'Comprar verduras para el comedor',exact:true})}).getByRole('button',{name:'Atendido',exact:true}).click();
+ await page.getByRole('heading',{name:'Comprar verduras para el comedor',exact:true}).waitFor({state:'hidden'});
+ await page.getByLabel('Mostrar',{exact:true}).selectOption('done');await page.getByRole('heading',{name:'Comprar verduras para el comedor',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Cerrar sesión',exact:true}).click();await page.getByRole('heading',{name:'Iniciar sesión',exact:true}).waitFor();
+ assert.deepEqual(errors,[]);console.log('Recordatorios: crear, atender, posponer, preferencias, calendario, enlaces de borrador, notificación con API simulada, logout y responsive en 4 tamaños aprobados.');
+}finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();}

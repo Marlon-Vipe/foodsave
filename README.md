@@ -2,6 +2,10 @@
 
 Incremento ejecutable de autenticación, autorización y trazabilidad para **FoodSave**. El usuario confirmó que esta entrega corresponde a FoodSave, aunque el enunciado original mencionaba una plataforma inmobiliaria. La referencia visual es [el prototipo de Figma](https://www.figma.com/design/qVQHZLksgSjCqXir63rG9z/Untitled?node-id=4-25).
 
+## Recordatorios locales
+
+FoodSave incorpora un centro de avisos con vencimientos, stock bajo, tareas personales, estados y preferencias. Incluye avisos del navegador mientras la app está abierta, exportación al calendario y borradores de correo/WhatsApp con envío manual. Consulta [alcance y prueba](docs/reminders/INCREMENTO.md).
+
 ## Incremento actual: Gestión de funcionalidades y despliegue
 
 FoodSave incorpora configuración externa validada, contenedor Node.js 24, SQLite en volumen persistente, sondas de disponibilidad, logs JSON con ID de solicitud y una pantalla de estado exclusiva de administración. El procedimiento y los resultados del entorno están en [docs/deployment/ENTREGA.md](docs/deployment/ENTREGA.md). Verificación: **101 pruebas de API**, navegador, responsive en ocho tamaños/trece módulos y prueba real del contenedor.

@@ -1,3 +1,4 @@
+import { handleReminders } from "./reminders.mjs";
 import { handleSystem, readiness } from "./system.mjs";
 import { createTelemetry } from "./telemetry.mjs";
 import { loadConfig } from "./config.mjs";
@@ -99,6 +100,7 @@ export async function createApp({
         const files = {
           "/": "index.html",
           "/app.js": "app.js",
+          "/reminders.js": "reminders.js",
           "/system.js": "system.js",
           "/finance.js": "finance.js",
           "/businesses.js": "businesses.js",
@@ -316,7 +318,7 @@ export async function createApp({
         json,
         fail,
       };
-      if (await handleProductImports(context, ai) || await handleFinanceAI(context, ai) ||
+      if (handleReminders(context) || await handleProductImports(context, ai) || await handleFinanceAI(context, ai) ||
           handleSystem(context, settings, telemetry) || handleBusinesses(context) || handleLicenses(context) || handleFinance(context) || handleOperations(context) || handleLogistics(context)) return;
       if (path === "/api/me" && req.method === "GET") {
         json(200, {

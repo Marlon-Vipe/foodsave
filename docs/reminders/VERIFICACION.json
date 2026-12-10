@@ -1,0 +1,47 @@
+{
+  "api": {
+    "comando": "npm test",
+    "resultado": "aprobado",
+    "pruebas": 106,
+    "fallos": 0
+  },
+  "recordatorios_navegador": {
+    "comando": "npm run test:reminders:browser",
+    "resultado": "aprobado",
+    "anchos_px": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "notificacion": "API del navegador simulada. No acredita entrega real del sistema operativo."
+  },
+  "finanzas_y_ocr": {
+    "comando": "npm run test:finance:browser",
+    "resultado": "aprobado",
+    "ia": "Simulada para probar revisión y registro sin gasto externo."
+  },
+  "responsive": {
+    "comando": "npm run test:responsive",
+    "resultado": "aprobado",
+    "tamanos": 8,
+    "modulos": 14
+  },
+  "local": {
+    "url": "http://localhost:3002",
+    "health_ready": "ok",
+    "base_existente": true,
+    "respaldo": "work/backups/reminders/antes-recordatorios-2026-12-10.sqlite",
+    "clave_ia_configurada": true,
+    "consulta_real_openai_ejecutada": false
+  },
+  "canales_externos": {
+    "correo": "borrador, envío manual",
+    "whatsapp": "borrador, envío manual",
+    "envios_realizados": false
+  },
+  "capturas": [
+    "evidence/01-recordatorios-desktop.png",
+    "evidence/02-recordatorios-movil.png"
+  ]
+}

@@ -1,3 +1,4 @@
+import { initializeReminders } from "./reminders.mjs";
 import { initializeSystem, systemPermissions } from "./system.mjs";
 import { initializeBusiness, businessPermissions, licensePermissions } from "./business-store.mjs";
 import { initializeFinance, financePermissions } from "./finance-store.mjs";
@@ -73,6 +74,7 @@ export function openStore(path) {
   initializeFinance(db);
   initializeBusiness(db);
   initializeSystem(db);
+  initializeReminders(db);
   return db;
 }
 export function publicUser(user) {
